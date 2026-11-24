@@ -16,8 +16,22 @@ CREATE TABLE items (
     rarity ENUM('common','uncommon','rare','epic','legendary') NOT NULL DEFAULT 'common',
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Предметы
+-- Инвентарь
+CREATE TABLE user_items (
+    user_id BIGINT UNSIGNED NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL,
+    quantity INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    PRIMARY KEY (user_id, item_id),
+    CONSTRAINT fk_user_items_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_user_items_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Индексы
+CREATE INDEX idx_user_items_item_id ON user_items(item_id);
+CREATE INDEX idx_items_rarity ON items(rarity);
+CREATE INDEX idx_items_name ON items(name);
+
+-- Некоторые предметы для таблицы
 INSERT INTO items (name, description, price, rarity) VALUES
     ('Покусанный карандаш', 'Классический спутник студента', 10.00, 'common'),
     ('Парадигминки', 'Усиляющие расходники', 25.00, 'common'),
