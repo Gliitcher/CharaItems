@@ -6,14 +6,18 @@ CREATE TABLE users (
     username VARCHAR(50) NOT NULL UNIQUE,
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Предметы
 CREATE TABLE items (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
+    description TEXT,
     price DECIMAL(10,2) NOT NULL CHECK (price >= 0),
     rarity ENUM('common','uncommon','rare','epic','legendary') NOT NULL DEFAULT 'common',
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Инвентарь
@@ -31,7 +35,8 @@ CREATE INDEX idx_user_items_item_id ON user_items(item_id);
 CREATE INDEX idx_items_rarity ON items(rarity);
 CREATE INDEX idx_items_name ON items(name);
 
--- Некоторые предметы для таблицы
+-- Предметы
+
 INSERT INTO items (name, description, price, rarity) VALUES
     ('Покусанный карандаш', 'Классический спутник студента', 10.00, 'common'),
     ('Парадигминки', 'Усиляющие расходники', 25.00, 'common'),
@@ -39,3 +44,61 @@ INSERT INTO items (name, description, price, rarity) VALUES
     ('Крабик', 'Ваш верный друг в мире кокосового анализа', 400.00, 'epic'),
     ('Удостоверение о зайце', 'Вы как с Фермы сбежали?', 1200.00, 'rare'),
     ('Кокос', 'Открой себе познание!', 9999.00, 'legendary');
+
+-- Лутбоксики
+CREATE TABLE lootboxes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    price DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (price >= 0),
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Взвешенный дроп
+CREATE TABLE lootbox_drops (
+    lootbox_id BIGINT UNSIGNED NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL,
+    weight INT NOT NULL DEFAULT 1 CHECK (weight > 0),
+    PRIMARY KEY (lootbox_id, item_id),
+    CONSTRAINT fk_lootbox_drops_box  FOREIGN KEY (lootbox_id) REFERENCES lootboxes(id) ON DELETE CASCADE,
+    CONSTRAINT fk_lootbox_drops_item FOREIGN KEY (item_id)    REFERENCES items(id)     ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX idx_lootbox_drops_item ON lootbox_drops(item_id);
+
+-- История обмена
+CREATE TABLE trades (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    from_user_id BIGINT UNSIGNED NOT NULL,
+    to_user_id BIGINT UNSIGNED NOT NULL,
+    item_id BIGINT UNSIGNED NOT NULL,
+    quantity INT NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_trades_from FOREIGN KEY (from_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_trades_to FOREIGN KEY (to_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_trades_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE INDEX idx_trades_from ON trades(from_user_id);
+CREATE INDEX idx_trades_to ON trades(to_user_id);
+CREATE INDEX idx_trades_item ON trades(item_id);
+
+-- Добавление лутбоксов
+INSERT INTO lootboxes (name, description, price) VALUES
+    ('Обычный сундук', 'Обычные и необычные предметы', 100.00),
+    ('Редкий сундук', 'Шанс выпадения редких и эпических предметов', 500.00);
+
+-- Дроп обычного сундука
+INSERT INTO lootbox_drops (lootbox_id, item_id, weight) VALUES
+    (1, 1, 100),
+    (1, 2, 100),
+    (1, 3, 40),
+    (1, 4, 5);
+
+-- Дроп Прокачанного сундука
+INSERT INTO lootbox_drops (lootbox_id, item_id, weight) VALUES
+    (2, 2, 20),
+    (2, 3, 100),
+    (2, 4, 100),
+    (2, 5, 30),
+    (2, 6, 5);

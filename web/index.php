@@ -1,43 +1,33 @@
 <?php
-require __DIR__ . '/includes/auth.php';
-$user = current_user();
-?>
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Обмен предметами</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header class="topbar">
-    <a href="/" class="logo">Обмен предметами</a>
-    <nav>
-        <?php if ($user): ?>
-            <span class="welcome"><?= e($user['username']) ?></span>
-            <a href="profile.php" class="btn">Профиль</a>
-            <a href="logout.php" class="btn btn-ghost">Выйти</a>
-        <?php else: ?>
-            <a href="login.php">Вход</a>
-            <a href="registration.php" class="btn">Регистрация</a>
-        <?php endif; ?>
-    </nav>
-</header>
+declare(strict_types=1);
+session_start();
 
-<main class="hero">
-    <h1>Обменивай предметы с другими игроками</h1>
-    <div class="actions">
-        <?php if ($user): ?>
-            <a href="profile.php" class="btn btn-primary">Открыть профиль</a>
-        <?php else: ?>
-            <a href="registration.php" class="btn btn-primary">Создать аккаунт</a>
-            <a href="login.php" class="btn btn-ghost">У меня есть аккаунт</a>
-        <?php endif; ?>
-    </div>
-</main>
+// Автозагрузчик классов
+spl_autoload_register(function ($class) {
+    $paths = ['core/', 'controllers/', 'models/', 'services/'];
+    foreach ($paths as $path) {
+        $file = __DIR__ . '/' . $path . $class . '.php';
+        if (file_exists($file)) {
+            require_once $file;
+            return;
+        }
+    }
+});
 
-<footer class="footer">
-    
-</footer>
-</body>
-</html>
+// Инициализация роутера
+$router = new Router();
+
+// Маршруты
+$router->get('/', [HomeController::class, 'index']);
+$router->get('/login', [AuthController::class, 'loginForm']);
+$router->post('/login', [AuthController::class, 'login']);
+$router->get('/register', [AuthController::class, 'registerForm']);
+$router->post('/register', [AuthController::class, 'register']);
+$router->get('/logout', [AuthController::class, 'logout']);
+
+$router->get('/profile', [ProfileController::class, 'index']);
+$router->post('/lootbox/open', [LootboxController::class, 'open']);
+$router->post('/trade/send', [TradeController::class, 'send']);
+
+// Запуск
+$router->dispatch($_SERVER['REQUEST_URI'], $_SERVER['REQUEST_METHOD']);
