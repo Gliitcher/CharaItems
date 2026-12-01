@@ -27,7 +27,7 @@ class LootboxService {
             $info = $stmt->fetch();
             
             $pdo->commit();
-            return "Выпал предмет: {$info['name']} ({$info['rarity']})";
+            return "Выпал предмет: {$info['name']}!!!";
         } catch (Exception $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;
